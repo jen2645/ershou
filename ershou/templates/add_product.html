@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}发布商品 - 二手交易平台{% endblock %}
+
+{% block content %}
+    <div class="form-container" style="max-width: 800px;">
+        <h2 style="text-align: center; margin-bottom: 30px;">发布二手商品</h2>
+        
+        <form method="post" enctype="multipart/form-data" id="productForm" data-no-transition>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label>商品标题</label>
+                <input type="text" name="title" id="title" required placeholder="请输入商品标题">
+            </div>
+            
+            <div class="form-group">
+                <label>商品分类</label>
+                <select name="category_id" id="category_id" required>
+                    <option value="">请选择分类</option>
+                    {% for cat in all_categories %}
+                        <option value="{{ cat.id }}" data-parent="{{ cat.parent_id }}" data-name="{{ cat.name }}">
+                            {% if cat.parent_id != 0 %}└ {{ cat.name }}{% else %}{{ cat.name }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>商品图片</label>
+                <input type="file" name="images" multiple accept="image/*" style="padding: 10px; color: #52525b;">
+                <p style="color: #a1a1aa; font-size: 13px; margin-top: 8px;">支持上传多张图片，格式：png、jpg、jpeg、gif</p>
+            </div>
+            
+            <div class="form-group">
+                <label>原价</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" name="original_price" id="original_price" step="0.01" placeholder="请输入原价（可选）" style="flex: 1;">
+                    <button type="button" class="btn btn-secondary" onclick="suggestPrice()" style="white-space: nowrap; display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>AI价格建议</button>
+                </div>
+                <div id="price_suggestion" style="margin-top: 10px; padding: 10px; background: #e8f5e9; border-radius: 5px; display: none;">
+                    <p id="price_result" style="color: #2e7d32; font-size: 14px;"></p>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>售价</label>
+                <input type="number" name="price" id="price" step="0.01" required placeholder="请输入售价">
+            </div>
+            
+            <div class="form-group">
+                <label>商品成色</label>
+                <select name="condition" id="condition" required>
+                    <option value="new">全新</option>
+                    <option value="like_new">几乎全新</option>
+                    <option value="good">良好</option>
+                    <option value="fair">一般</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>交易地点</label>
+                <input type="text" name="location" id="location" required placeholder="请输入交易地点">
+            </div>
+            
+            <div class="form-group">
+                <label>商品描述</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="generateDescription()" style="white-space: nowrap; display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>AI生成描述</button>
+                    <button type="button" class="btn btn-secondary" onclick="textbookOptimization()" style="white-space: nowrap; display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>教材优化</button>
+                    <span id="ai_status" style="color: #666; font-size: 12px; align-self: center; display: none;">生成中...</span>
+                </div>
+                <textarea name="description" id="description" rows="5" placeholder="请详细描述商品情况"></textarea>
+            </div>
+            
+            <!-- AI检测面板 -->
+            <div style="margin: 20px 0; padding: 20px; background: #f4f4f5; border-radius: 12px; border: 1px solid #e4e4e7;">
+                <h3 style="margin-bottom: 20px; color: #18181b; font-size: 18px; font-weight: 600; display:flex; align-items:center; gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>AI智能检测</h3>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-secondary" onclick="fraudDetection()" style="display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>反诈检测</button>
+                    <button type="button" class="btn btn-secondary" onclick="conditionVerification()" style="display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>成色核验</button>
+                    <button type="button" class="btn btn-secondary" onclick="authenticityCheck()" style="display:inline-flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>真伪鉴别</button>
+                </div>
+                <div id="ai_detection_result" style="margin-top: 20px; display: none; color: #3f3f46;"></div>
+            </div>
+            
+            <button type="submit" class="btn btn-block btn-lg">发布商品</button>
+        </form>
+    </div>
+
+    <script>
+        function generateDescription() {
+            const title = document.getElementById('title').value;
+            const categorySelect = document.getElementById('category_id');
+            const selectedOption = categorySelect.options[categorySelect.selectedIndex];
+            const categoryName = selectedOption.getAttribute('data-parent') === '0' ? selectedOption.getAttribute('data-name') : '';
+            const subCategoryName = selectedOption.getAttribute('data-parent') !== '0' ? selectedOption.getAttribute('data-name') : '';
+            
+            if (!title) {
+                alert('请先输入商品标题');
+                return;
+            }
+            
+            const status = document.getElementById('ai_status');
+            status.style.display = 'inline';
+            
+            fetch('/api/ai/generate_description', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `title=${encodeURIComponent(title)}&category=${encodeURIComponent(categoryName)}&sub_category=${encodeURIComponent(subCategoryName)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.description) {
+                    document.getElementById('description').value = data.description;
+                }
+                status.style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                status.style.display = 'none';
+            });
+        }
+        
+        function suggestPrice() {
+            const originalPrice = document.getElementById('original_price').value;
+            const categorySelect = document.getElementById('category_id');
+            const selectedOption = categorySelect.options[categorySelect.selectedIndex];
+            const categoryName = selectedOption.getAttribute('data-parent') === '0' ? selectedOption.getAttribute('data-name') : '';
+            const subCategoryName = selectedOption.getAttribute('data-parent') !== '0' ? selectedOption.getAttribute('data-name') : '';
+            const condition = document.getElementById('condition').value;
+            
+            if (!originalPrice) {
+                alert('请先输入原价');
+                return;
+            }
+            
+            fetch('/api/ai/suggest_price', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `original_price=${encodeURIComponent(originalPrice)}&category=${encodeURIComponent(categoryName)}&sub_category=${encodeURIComponent(subCategoryName)}&condition=${encodeURIComponent(condition)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.suggestion) {
+                    document.getElementById('price_result').textContent = data.suggestion;
+                    document.getElementById('price_suggestion').style.display = 'block';
+                    if (data.suggested_price) {
+                        document.getElementById('price').value = data.suggested_price;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+        
+        function fraudDetection() {
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const price = document.getElementById('price').value;
+            const originalPrice = document.getElementById('original_price').value;
+            
+            if (!title) {
+                alert('请先输入商品标题');
+                return;
+            }
+            
+            fetch('/api/ai/fraud_detection', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&price=${encodeURIComponent(price)}&original_price=${encodeURIComponent(originalPrice)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('ai_detection_result');
+                resultDiv.style.display = 'block';
+                
+                const riskColors = {
+                    '高风险': '#f44336',
+                    '中风险': '#ff9800',
+                    '低风险': '#4caf50'
+                };
+                
+                resultDiv.innerHTML = `
+                    <div style="padding: 10px; background: ${riskColors[data.risk_level]}; color: white; border-radius: 5px; margin-bottom: 10px;">
+                        <strong>风险等级：</strong>${data.risk_level}（${data.risk_score}分）
+                    </div>
+                    ${data.warnings.length > 0 ? `
+                        <div style="padding: 10px; background: #fff3cd; border-radius: 5px; margin-bottom: 10px;">
+                            <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>警告：</strong>
+                            <ul style="margin: 5px 0 0 20px;">
+                                ${data.warnings.map(w => `<li>${w}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    ${data.suggestions.length > 0 ? `
+                        <div style="padding: 10px; background: #d4edda; border-radius: 5px;">
+                            <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>建议：</strong>
+                            <ul style="margin: 5px 0 0 20px;">
+                                ${data.suggestions.map(s => `<li>${s}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+        
+        function conditionVerification() {
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const condition = document.getElementById('condition').value;
+            
+            if (!title) {
+                alert('请先输入商品标题');
+                return;
+            }
+            
+            fetch('/api/ai/condition_verification', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&condition=${encodeURIComponent(condition)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('ai_detection_result');
+                resultDiv.style.display = 'block';
+                
+                const levelColors = {
+                    '优秀': '#4caf50',
+                    '良好': '#8bc34a',
+                    '一般': '#ff9800',
+                    '较差': '#f44336'
+                };
+                
+                resultDiv.innerHTML = `
+                    <div style="padding: 10px; background: ${levelColors[data.condition_level]}; color: white; border-radius: 5px; margin-bottom: 10px;">
+                        <strong>成色等级：</strong>${data.condition_level}（${data.condition_score}分）
+                    </div>
+                    ${data.verification_points.length > 0 ? `
+                        <div style="padding: 10px; background: #e3f2fd; border-radius: 5px; margin-bottom: 10px;">
+                            <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>核验点：</strong>
+                            <ul style="margin: 5px 0 0 20px;">
+                                ${data.verification_points.map(p => `<li>${p}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    <div style="padding: 10px; background: #fff3cd; border-radius: 5px;">
+                        <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>建议：</strong>${data.suggestion}
+                    </div>
+                `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+        
+        function authenticityCheck() {
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const price = document.getElementById('price').value;
+            const originalPrice = document.getElementById('original_price').value;
+            
+            if (!title) {
+                alert('请先输入商品标题');
+                return;
+            }
+            
+            fetch('/api/ai/authenticity_check', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&price=${encodeURIComponent(price)}&original_price=${encodeURIComponent(originalPrice)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('ai_detection_result');
+                resultDiv.style.display = 'block';
+                
+                const levelColors = {
+                    '真品可能性高': '#4caf50',
+                    '需要进一步核实': '#ff9800',
+                    '存在假货风险': '#f44336'
+                };
+                
+                resultDiv.innerHTML = `
+                    <div style="padding: 10px; background: ${levelColors[data.authenticity_level]}; color: white; border-radius: 5px; margin-bottom: 10px;">
+                        <strong>真伪等级：</strong>${data.authenticity_level}（${data.authenticity_score}分）
+                    </div>
+                    ${data.warnings.length > 0 ? `
+                        <div style="padding: 10px; background: #fff3cd; border-radius: 5px; margin-bottom: 10px;">
+                            <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>警告：</strong>
+                            <ul style="margin: 5px 0 0 20px;">
+                                ${data.warnings.map(w => `<li>${w}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    ${data.suggestions.length > 0 ? `
+                        <div style="padding: 10px; background: #d4edda; border-radius: 5px;">
+                            <strong style="display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>建议：</strong>
+                            <ul style="margin: 5px 0 0 20px;">
+                                ${data.suggestions.map(s => `<li>${s}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+        
+        function textbookOptimization() {
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            
+            if (!title) {
+                alert('请先输入商品标题');
+                return;
+            }
+            
+            const status = document.getElementById('ai_status');
+            status.style.display = 'inline';
+            
+            fetch('/api/ai/textbook_optimization', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.enhanced_description) {
+                    document.getElementById('description').value = data.enhanced_description;
+                }
+                status.style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                status.style.display = 'none';
+            });
+        }
+    </script>
+{% endblock %}

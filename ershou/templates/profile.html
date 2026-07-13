@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 - 二手交易平台{% endblock %}
+
+{% block content %}
+<style>
+    .profile-page { padding: 20px 0; }
+    
+    .profile-header {
+        display: flex; align-items: center; gap: 24px;
+        padding: 24px; background: #ffffff;
+        border-radius: 20px; border: 1px solid #e4e4e7;
+        margin-bottom: 24px;
+    }
+    
+    .profile-avatar {
+        width: 100px; height: 100px; border-radius: 50%;
+        background: #f4f4f5; border: 2px solid #e4e4e7;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .profile-info h1 {
+        font-size: 24px; font-weight: 700; color: #18181b;
+        margin-bottom: 4px;
+    }
+    
+    .profile-info p {
+        font-size: 14px; color: #71717a;
+    }
+    
+    .profile-stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+        margin-bottom: 24px;
+    }
+    
+    .stat-card {
+        background: #ffffff; border-radius: 16px; border: 1px solid #e4e4e7;
+        padding: 20px; text-align: center;
+        transition: all 0.2s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    
+    .stat-value {
+        font-size: 28px; font-weight: 700; color: #18181b;
+        margin-bottom: 4px;
+    }
+    
+    .stat-label {
+        font-size: 13px; color: #71717a;
+    }
+    
+    .profile-section {
+        background: #ffffff; border-radius: 20px; border: 1px solid #e4e4e7;
+        padding: 24px; margin-bottom: 24px;
+    }
+    
+    .section-title {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 18px; font-weight: 600; color: #18181b;
+        margin-bottom: 20px; padding-bottom: 12px;
+        border-bottom: 1px solid #f4f4f5;
+    }
+    
+    .section-title a {
+        font-size: 13px; color: #71717a; text-decoration: none;
+    }
+    
+    .section-title a:hover { color: #18181b; }
+    
+    .product-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;
+    }
+    
+    .mini-product {
+        border-radius: 14px; border: 1px solid #e4e4e7; overflow: hidden;
+        transition: all 0.2s ease; cursor: pointer;
+    }
+    
+    .mini-product:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    
+    .mini-product img {
+        width: 100%; height: 140px; object-fit: cover;
+    }
+    
+    .mini-product-info {
+        padding: 12px;
+    }
+    
+    .mini-product-title {
+        font-size: 13px; font-weight: 500; color: #18181b;
+        margin-bottom: 6px; white-space: nowrap; overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .mini-product-price {
+        font-size: 16px; font-weight: 600; color: #18181b;
+    }
+    
+    .mini-product-status {
+        font-size: 12px; color: #a1a1aa; margin-top: 4px;
+    }
+    
+    .order-list {
+        display: flex; flex-direction: column; gap: 12px;
+    }
+    
+    .order-item {
+        display: flex; align-items: center; gap: 16px;
+        padding: 16px; border-radius: 14px; border: 1px solid #e4e4e7;
+        transition: all 0.2s ease;
+    }
+    
+    .order-item:hover {
+        background: #fafafa;
+    }
+    
+    .order-item img {
+        width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
+    }
+    
+    .order-info {
+        flex: 1;
+    }
+    
+    .order-title {
+        font-size: 14px; font-weight: 500; color: #18181b;
+        margin-bottom: 4px;
+    }
+    
+    .order-meta {
+        font-size: 12px; color: #a1a1aa;
+    }
+    
+    .order-price {
+        font-size: 16px; font-weight: 600; color: #18181b;
+    }
+    
+    .order-status {
+        font-size: 12px; padding: 4px 10px; border-radius: 12px;
+        background: #f4f4f5; color: #71717a;
+    }
+    
+    .empty-state {
+        text-align: center; padding: 40px; color: #a1a1aa;
+    }
+    
+    @media (max-width: 768px) {
+        .profile-header { flex-direction: column; text-align: center; }
+        .profile-stats { grid-template-columns: repeat(2, 1fr); }
+        .product-grid { grid-template-columns: repeat(2, 1fr); }
+        .order-item { flex-wrap: wrap; }
+    }
+</style>
+
+<div class="profile-page">
+    <div class="profile-header">
+        <div class="profile-avatar">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#71717a;">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+            </svg>
+        </div>
+        <div class="profile-info">
+            <h1>{{ user.username }}</h1>
+            <p>{{ user.email }}</p>
+            <div style="margin-top: 12px;">
+                <span style="font-size: 12px; color: #a1a1aa;">注册于 {{ user.created_at.strftime('%Y-%m-%d') }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-stats">
+        <div class="stat-card">
+            <div class="stat-value">{{ available_count }}</div>
+            <div class="stat-label">在售商品</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ sold_count }}</div>
+            <div class="stat-label">已售商品</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ bought_count }}</div>
+            <div class="stat-label">购买订单</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ sold_order_count }}</div>
+            <div class="stat-label">销售订单</div>
+        </div>
+    </div>
+
+    <div class="profile-section">
+        <div class="section-title">
+            <span>我发布的商品</span>
+            <a href="/add_product">发布新商品</a>
+        </div>
+        {% if recent_products %}
+        <div class="product-grid">
+            {% for product in recent_products %}
+            <div class="mini-product" onclick="window.location.href='/product/{{ product.id }}'">
+                <img src="{% if product.image_list and product.image_list|length > 0 %}{{ product.image_list[0] }}{% else %}https://neeko-copilot.bytedance.net/api/text_to_image?prompt=minimalist%20product%20placeholder&image_size=square{% endif %}" alt="{{ product.title }}">
+                <div class="mini-product-info">
+                    <div class="mini-product-title">{{ product.title }}</div>
+                    <div class="mini-product-price">¥{{ product.price }}</div>
+                    <div class="mini-product-status">{% if product.status == 'available' %}在售{% else %}已售{% endif %}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 12px;">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <p>还没有发布过商品</p>
+            <a href="/add_product" class="btn" style="margin-top: 12px;">去发布</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="profile-section">
+        <div class="section-title">
+            <span>我的订单</span>
+            <a href="/orders">查看全部</a>
+        </div>
+        {% if recent_orders %}
+        <div class="order-list">
+            {% for order in recent_orders %}
+            <div class="order-item">
+                <img src="{% if order.product and order.product.image_list and order.product.image_list|length > 0 %}{{ order.product.image_list[0] }}{% else %}https://neeko-copilot.bytedance.net/api/text_to_image?prompt=minimalist%20product%20placeholder&image_size=square{% endif %}" alt="{% if order.product %}{{ order.product.title }}{% endif %}">
+                <div class="order-info">
+                    <div class="order-title">{% if order.product %}{{ order.product.title }}{% endif %}</div>
+                    <div class="order-meta">卖家：{% if order.seller %}{{ order.seller.username }}{% endif %} · {{ order.created_at.strftime('%Y-%m-%d') }}</div>
+                </div>
+                <div class="order-price">¥{{ order.price }}</div>
+                <div class="order-status">{% if order.status == 'pending' %}待付款{% elif order.status == 'paid' %}待发货{% elif order.status == 'shipped' %}待收货{% else %}已完成{% endif %}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 12px;">
+                <path d="M16 10a4 4 0 0 0-8 0v6"/>
+                <path d="M14 21h-4"/>
+                <path d="M20 10V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4"/>
+            </svg>
+            <p>还没有购买过商品</p>
+            <a href="/" class="btn" style="margin-top: 12px;">去逛逛</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

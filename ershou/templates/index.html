@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}二手交易平台 - 首页{% endblock %}
+
+{% block content %}
+    <h2 style="margin-bottom: 20px;">
+        {% if current_category %}
+            {{ current_category.name }}分类
+        {% elif keyword %}
+            搜索结果: "{{ keyword }}"
+        {% else %}
+            热门商品
+        {% endif %}
+    </h2>
+    
+    {% if products %}
+        <div class="grid">
+            {% for product in products %}
+                <a href="/product/{{ product.id }}" style="text-decoration: none;">
+                    <div class="card" style="cursor: pointer;">
+                        <div style="height: 200px; overflow: hidden; background: #f5f5f5;">
+                            {% if product.image_list and product.image_list|length > 0 %}
+                                <img src="{{ product.image_list[0] }}" alt="{{ product.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 100%; height: 100%; background: #f4f4f5; display: flex; align-items: center; justify-content: center; color: #a1a1aa;"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">{{ product.title }}</h3>
+                            <div class="card-price">{{ product.price }}元</div>
+                            <div class="card-meta">
+                                <span>卖家: {{ product.user.username }}</span>
+                                <span>{{ product.category.name }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+        
+        {% if total_pages > 1 %}
+            <div class="pagination">
+                {% if page > 1 %}
+                    {% if current_category %}
+                        <a href="/category/{{ current_category.id }}?page={{ page - 1 }}">← Previous</a>
+                    {% elif keyword %}
+                        <a href="/search?keyword={{ keyword }}&page={{ page - 1 }}">← Previous</a>
+                    {% else %}
+                        <a href="/?page={{ page - 1 }}">← Previous</a>
+                    {% endif %}
+                {% else %}
+                    <span class="disabled">← Previous</span>
+                {% endif %}
+                
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p == page %}
+                        <span class="current">{{ p }}</span>
+                    {% elif p >= page - 1 and p <= page + 1 %}
+                        {% if current_category %}
+                            <a href="/category/{{ current_category.id }}?page={{ p }}">{{ p }}</a>
+                        {% elif keyword %}
+                            <a href="/search?keyword={{ keyword }}&page={{ p }}">{{ p }}</a>
+                        {% else %}
+                            <a href="/?page={{ p }}">{{ p }}</a>
+                        {% endif %}
+                    {% elif p == 1 or p == total_pages %}
+                        {% if current_category %}
+                            <a href="/category/{{ current_category.id }}?page={{ p }}">{{ p }}</a>
+                        {% elif keyword %}
+                            <a href="/search?keyword={{ keyword }}&page={{ p }}">{{ p }}</a>
+                        {% else %}
+                            <a href="/?page={{ p }}">{{ p }}</a>
+                        {% endif %}
+                    {% elif p == page - 2 or p == page + 2 %}
+                        <span>...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page < total_pages %}
+                    {% if cat_name %}
+                        <a href="/category/{{ cat_id }}?page={{ page + 1 }}">Next →</a>
+                    {% elif keyword %}
+                        <a href="/search?keyword={{ keyword }}&page={{ page + 1 }}">Next →</a>
+                    {% else %}
+                        <a href="/?page={{ page + 1 }}">Next →</a>
+                    {% endif %}
+                {% else %}
+                    <span class="disabled">Next →</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div style="text-align: center; padding: 50px; background: white; border-radius: 10px;">
+            <p style="font-size: 24px; margin-bottom: 10px; color: #a1a1aa;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg></p>
+            <p style="color: #666;">暂无商品</p>
+        </div>
+    {% endif %}
+{% endblock %}

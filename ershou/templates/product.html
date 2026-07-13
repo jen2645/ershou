@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.title }} - 二手交易平台{% endblock %}
+
+{% block content %}
+    {% if product %}
+        <div class="product-detail">
+            <div class="product-images">
+                {% if product.image_list and product.image_list|length > 0 %}
+                    {% set image_list = product.image_list %}
+                    <div class="main-image">
+                        <img src="{{ image_list[0] }}" alt="{{ product.title }}" id="mainImage" style="width: 100%; height: 400px; object-fit: cover; border-radius: 10px;">
+                    </div>
+                    {% if image_list|length > 1 %}
+                        <div class="thumbnail-images">
+                            {% for img in image_list %}
+                                <img src="{{ img }}" alt="" class="thumbnail" onclick="document.getElementById('mainImage').src='{{ img }}'" style="width: 80px; height: 80px; object-fit: cover; margin: 5px; cursor: pointer; border-radius: 5px; border: 2px solid transparent;" onmouseover="this.style.borderColor='#18181b'">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div style="width: 100%; height: 400px; background: #f4f4f5; display: flex; align-items: center; justify-content: center; color: #a1a1aa; border-radius: 10px;"><svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+                {% endif %}
+            </div>
+            <div class="product-info">
+                <h1 class="product-title">{{ product.title }}</h1>
+                <div class="product-price">{{ product.price }}元</div>
+                
+                <div class="product-meta">
+                    <p><strong>分类:</strong> {{ product.category.name }}</p>
+                    <p><strong>状态:</strong> {% if product.status == 'available' %}在售{% else %}已售{% endif %}</p>
+                </div>
+                
+                <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 5px;">
+                    <strong>商品描述:</strong>
+                    <p style="margin-top: 10px;">{{ product.description }}</p>
+                </div>
+                
+                <div style="margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 5px;">
+                    <strong>卖家信息:</strong>
+                    <p>卖家: {{ product.user.username }}</p>
+                    <p>注册时间: {{ product.user.created_at.strftime('%Y-%m-%d') }}</p>
+                </div>
+                
+                {% if 'user_id' in session %}
+                    {% if session.user_id != product.user_id %}
+                        <button onclick="buyProduct({{ product.id }})" class="btn" style="width: 100%; padding: 15px; font-size: 18px; margin-top: 20px;">立即购买</button>
+                    {% else %}
+                        <button class="btn btn-secondary" style="width: 100%; padding: 15px; font-size: 18px; margin-top: 20px; cursor: not-allowed;">这是您的商品</button>
+                    {% endif %}
+                {% else %}
+                    <a href="/login" class="btn" style="width: 100%; padding: 15px; font-size: 18px; margin-top: 20px; display: block; text-align: center;">登录后购买</a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <script>
+            function buyProduct(productId) {
+                fetch('/create_order/' + productId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('下单成功！');
+                        window.location.href = '/orders';
+                    } else {
+                        alert(data.error || '下单失败');
+                    }
+                });
+            }
+        </script>
+    {% else %}
+        <p>商品不存在或已下架</p>
+    {% endif %}
+{% endblock %}

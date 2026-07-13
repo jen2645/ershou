@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}我的订单 - 二手交易平台{% endblock %}
+
+{% block content %}
+    <h2 style="margin-bottom: 20px;">我的订单</h2>
+    
+    <div style="margin-bottom: 30px;">
+        <h3 style="margin-bottom: 15px;">我购买的</h3>
+        {% if orders_as_buyer %}
+            {% for order in orders_as_buyer %}
+                <div class="order-item">
+                    <div class="order-header">
+                        <span>订单号: #{{ order.id }}</span>
+                        <span class="order-status status-{{ order.status }}">{% if order.status == 'pending' %}待付款{% elif order.status == 'paid' %}待发货{% elif order.status == 'shipped' %}待收货{% else %}已完成{% endif %}</span>
+                    </div>
+                    <div>
+                        <p><strong>商品:</strong> {{ order.product.title }}</p>
+                        <p><strong>卖家:</strong> {{ order.seller.username }}</p>
+                        <p><strong>价格:</strong> {{ order.price }}元</p>
+                        <p><strong>下单时间:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; padding: 30px; background: white; border-radius: 10px; color: #a1a1aa;">
+                暂无购买记录
+            </div>
+        {% endif %}
+    </div>
+    
+    <div>
+        <h3 style="margin-bottom: 15px;">我出售的</h3>
+        {% if orders_as_seller %}
+            {% for order in orders_as_seller %}
+                <div class="order-item">
+                    <div class="order-header">
+                        <span>订单号: #{{ order.id }}</span>
+                        <span class="order-status status-{{ order.status }}">{% if order.status == 'pending' %}待付款{% elif order.status == 'paid' %}待发货{% elif order.status == 'shipped' %}待收货{% else %}已完成{% endif %}</span>
+                    </div>
+                    <div>
+                        <p><strong>商品:</strong> {{ order.product.title }}</p>
+                        <p><strong>买家:</strong> {{ order.buyer.username }}</p>
+                        <p><strong>价格:</strong> {{ order.price }}元</p>
+                        <p><strong>下单时间:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; padding: 30px; background: white; border-radius: 10px; color: #a1a1aa;">
+                暂无出售记录
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

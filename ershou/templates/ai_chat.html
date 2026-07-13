@@ -1,0 +1,577 @@
+{% extends "base.html" %}
+
+{% block title %}AI智能助手 - 二手交易平台{% endblock %}
+
+{% block content %}
+<style>
+    .chat-page { max-width: 960px; margin: 0 auto; padding: 20px; }
+    .chat-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 20px; padding-bottom: 16px;
+        border-bottom: 1px solid #e4e4e7;
+    }
+    .chat-title {
+        display: flex; align-items: center; gap: 12px;
+        font-size: 24px; font-weight: 700; color: #18181b;
+    }
+    .chat-actions {
+        display: flex; align-items: center; gap: 10px;
+    }
+    .chat-action-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 14px; border-radius: 10px; border: 1px solid #e4e4e7;
+        background: #ffffff; color: #52525b; font-size: 13px;
+        cursor: pointer; transition: all 0.2s ease;
+    }
+    .chat-action-btn:hover {
+        border-color: #18181b; color: #18181b;
+    }
+    .chat-action-btn.active {
+        background: #18181b; color: #ffffff; border-color: #18181b;
+    }
+
+    .chat-wrapper {
+        background: #ffffff; border-radius: 20px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+        border: 1px solid #e4e4e7; overflow: hidden;
+        position: relative;
+    }
+    .chat-wrapper::before {
+        content: ''; position: absolute; top: 0; left: 0; right: 0;
+        height: 4px; background: linear-gradient(90deg, #18181b, #71717a, #18181b);
+        z-index: 2;
+    }
+
+    #chatMessages {
+        height: 520px; overflow-y: auto; padding: 24px;
+        background: #f4f4f5; scroll-behavior: smooth;
+    }
+
+    .message-group { margin-bottom: 24px; }
+    .message-group:last-child { margin-bottom: 0; }
+
+    .message-header {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    }
+    .message-avatar {
+        width: 32px; height: 32px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .message-avatar.ai {
+        background: #18181b; color: #ffffff;
+    }
+    .message-avatar.user {
+        background: #e4e4e7; color: #18181b;
+    }
+    .message-meta {
+        font-size: 12px; color: #a1a1aa;
+    }
+
+    .message-body {
+        display: flex; align-items: flex-end; gap: 8px;
+    }
+    .message-content {
+        padding: 14px 18px; border-radius: 16px;
+        font-size: 14px; line-height: 1.7;
+        max-width: 80%; word-break: break-word;
+        position: relative;
+    }
+    .message-content.ai-msg {
+        background: #ffffff; color: #18181b;
+        border: 1px solid #e4e4e7;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        border-bottom-left-radius: 4px;
+    }
+    .message-content.user-msg {
+        background: #18181b; color: #ffffff;
+        margin-left: auto;
+        border-bottom-right-radius: 4px;
+    }
+
+    .message-tools {
+        display: flex; gap: 6px; opacity: 0;
+        transition: opacity 0.2s ease; margin-top: 4px;
+    }
+    .message-group:hover .message-tools { opacity: 1; }
+    .msg-tool-btn {
+        padding: 4px 8px; border-radius: 6px; border: none;
+        background: transparent; color: #a1a1aa; font-size: 12px;
+        cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .msg-tool-btn:hover { color: #18181b; background: #f4f4f5; }
+
+    .typing-indicator {
+        display: flex; align-items: center; gap: 4px;
+        padding: 18px 20px;
+    }
+    .typing-indicator span {
+        width: 8px; height: 8px; background: #a1a1aa;
+        border-radius: 50%; animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+    .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typingBounce {
+        0%, 80%, 100% { transform: scale(0); }
+        40% { transform: scale(1); }
+    }
+
+    .chat-input-area {
+        padding: 18px 24px; background: #ffffff;
+        border-top: 1px solid #e4e4e7;
+    }
+    .chat-input-box {
+        display: flex; align-items: flex-end; gap: 10px;
+    }
+    .chat-textarea {
+        flex: 1; padding: 12px 18px; border: 1px solid #d4d4d8;
+        border-radius: 18px; outline: none; background: #ffffff;
+        color: #18181b; font-size: 14px; line-height: 1.5;
+        resize: none; max-height: 120px; min-height: 46px;
+        font-family: inherit; transition: all 0.2s ease;
+    }
+    .chat-textarea:focus {
+        border-color: #18181b;
+        box-shadow: 0 0 0 3px rgba(24,24,27,0.08);
+    }
+    .chat-send-btn {
+        padding: 12px; width: 46px; height: 46px;
+        background: #18181b; color: #ffffff; border: none;
+        border-radius: 14px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: all 0.2s ease; flex-shrink: 0;
+    }
+    .chat-send-btn:hover { background: #27272a; transform: translateY(-1px); }
+    .chat-send-btn:active { transform: translateY(0); }
+
+    .chat-hint {
+        margin-top: 10px; font-size: 12px; color: #a1a1aa;
+        display: flex; align-items: center; gap: 6px;
+    }
+
+    .quick-questions {
+        margin-top: 28px;
+    }
+    .quick-questions-title {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 16px; font-weight: 600; color: #18181b;
+        margin-bottom: 14px;
+    }
+    .quick-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
+    }
+    .quick-card {
+        padding: 14px 16px; border-radius: 14px; border: 1px solid #e4e4e7;
+        background: #ffffff; cursor: pointer; transition: all 0.2s ease;
+        font-size: 14px; color: #3f3f46; text-align: left;
+        display: flex; align-items: center; gap: 10px;
+    }
+    .quick-card:hover {
+        border-color: #18181b; transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .quick-icon {
+        width: 32px; height: 32px; border-radius: 8px;
+        background: #f4f4f5; display: flex;
+        align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .source-link {
+        display: block; padding: 10px 14px; margin-top: 8px;
+        background: #f4f4f5; border-radius: 10px;
+        text-decoration: none; color: #18181b; font-size: 13px;
+        border: 1px solid #e4e4e7; transition: all 0.2s ease;
+    }
+    .source-link:hover { background: #e4e4e7; }
+    .source-link small { color: #71717a; display: block; margin-top: 2px; }
+
+    .welcome-suggestions {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+        margin-top: 12px; max-width: 400px;
+    }
+    .welcome-chip {
+        padding: 10px 14px; border-radius: 12px;
+        background: #ffffff; border: 1px solid #e4e4e7;
+        font-size: 13px; color: #52525b; cursor: pointer;
+        transition: all 0.2s ease; text-align: center;
+    }
+    .welcome-chip:hover { border-color: #18181b; color: #18181b; }
+
+    @media (max-width: 640px) {
+        .chat-page { padding: 10px; }
+        .chat-title { font-size: 18px; }
+        #chatMessages { height: 420px; padding: 16px; }
+        .message-content { max-width: 90%; }
+        .quick-grid { grid-template-columns: 1fr; }
+    }
+
+    .message-group {
+        animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    @keyframes slideIn {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .welcome-suggestions {
+        animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+        opacity: 0;
+    }
+
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    .quick-card {
+        animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    .quick-card:nth-child(1) { animation-delay: 0.1s; }
+    .quick-card:nth-child(2) { animation-delay: 0.15s; }
+    .quick-card:nth-child(3) { animation-delay: 0.2s; }
+    .quick-card:nth-child(4) { animation-delay: 0.25s; }
+    .quick-card:nth-child(5) { animation-delay: 0.3s; }
+    .quick-card:nth-child(6) { animation-delay: 0.35s; }
+</style>
+
+<div class="chat-page">
+    <div class="chat-header">
+        <div class="chat-title">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>
+            AI智能助手
+        </div>
+        <div class="chat-actions">
+            <button class="chat-action-btn" id="webSearchToggle" onclick="toggleWebSearch()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+                <span>联网搜索</span>
+            </button>
+            <button class="chat-action-btn" onclick="clearChat()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <span>清空对话</span>
+            </button>
+        </div>
+    </div>
+    
+    
+
+    <div class="chat-wrapper">
+        <div id="chatMessages">
+            <div class="message-group" id="welcomeMessage">
+                <div class="message-header">
+                    <div class="message-avatar ai">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>
+                    </div>
+                    <span class="message-meta">AI助手</span>
+                </div>
+                <div class="message-body">
+                    <div class="message-content ai-msg">
+                        <div>您好！我是您的智能助手，有什么可以帮您的吗？</div>
+                        <div class="welcome-suggestions">
+                            <div class="welcome-chip" onclick="askQuestion('平台交易流程')">平台交易流程</div>
+                            <div class="welcome-chip" onclick="askQuestion('如何发布商品')">如何发布商品</div>
+                            <div class="welcome-chip" onclick="askQuestion('运费怎么算')">运费怎么算</div>
+                            <div class="welcome-chip" onclick="askQuestion('交易安全吗')">交易安全吗</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="chat-input-box">
+                <textarea id="userMessage" class="chat-textarea" rows="1" placeholder="输入您的问题..." onkeydown="handleKeydown(event)"></textarea>
+                <button onclick="sendMessage()" class="chat-send-btn" id="sendBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></svg>
+                </button>
+            </div>
+            <div class="chat-hint">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5a6 6 0 0 0-12 0c0 1.5.5 2.5 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                <span id="hintText">支持 Enter 发送，Shift+Enter 换行</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="quick-questions">
+        <div class="quick-questions-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            常见问题
+        </div>
+        <div class="quick-grid">
+            <button class="quick-card" onclick="askQuestion('如何交易？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                </div>
+                <span>如何交易？</span>
+            </button>
+            <button class="quick-card" onclick="askQuestion('交易安全吗？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span>交易安全吗？</span>
+            </button>
+            <button class="quick-card" onclick="askQuestion('如何发货？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                </div>
+                <span>如何发货？</span>
+            </button>
+            <button class="quick-card" onclick="askQuestion('运费谁出？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                </div>
+                <span>运费谁出？</span>
+            </button>
+            <button class="quick-card" onclick="askQuestion('如何支付？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M2 12h20"/></svg>
+                </div>
+                <span>如何支付？</span>
+            </button>
+            <button class="quick-card" onclick="askQuestion('如何联系卖家？')">
+                <div class="quick-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <span>如何联系卖家？</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let webSearchEnabled = false;
+    let isTyping = false;
+    let conversationHistory = [];  // 保存对话历史
+
+    function toggleWebSearch() {
+        webSearchEnabled = !webSearchEnabled;
+        const btn = document.getElementById('webSearchToggle');
+        btn.classList.toggle('active', webSearchEnabled);
+        document.getElementById('hintText').textContent = webSearchEnabled
+            ? '联网搜索已开启，AI将结合网络信息回答'
+            : '支持 Enter 发送，Shift+Enter 换行';
+    }
+
+    function clearChat() {
+        const chatMessages = document.getElementById('chatMessages');
+        conversationHistory = [];  // 清空历史
+        chatMessages.innerHTML = `
+            <div class="message-group" id="welcomeMessage">
+                <div class="message-header">
+                    <div class="message-avatar ai">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>
+                    </div>
+                    <span class="message-meta">AI助手</span>
+                </div>
+                <div class="message-body">
+                    <div class="message-content ai-msg">
+                        <div>对话已清空，有什么可以帮您的吗？</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function handleKeydown(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    }
+
+    function sendMessage() {
+        const textarea = document.getElementById('userMessage');
+        const message = textarea.value.trim();
+        if (!message || isTyping) return;
+
+        // 添加用户消息到历史
+        conversationHistory.push({
+            "role": "user",
+            "content": message
+        });
+
+        addUserMessage(message);
+        textarea.value = '';
+        textarea.style.height = 'auto';
+        isTyping = true;
+
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.style.opacity = '0.5';
+        sendBtn.style.pointerEvents = 'none';
+
+        const typingId = addTypingIndicator();
+
+        fetch('/api/ai/chat_assistant', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: `message=${encodeURIComponent(message)}&web_search=${webSearchEnabled}&history=${encodeURIComponent(JSON.stringify(conversationHistory))}`
+        })
+        .then(r => r.json())
+        .then(data => {
+            removeTypingIndicator(typingId);
+            if (data.response) {
+                // 添加AI回复到历史
+                conversationHistory.push({
+                    "role": "assistant",
+                    "content": data.response
+                });
+                addAIMessage(data.response, data.sources || []);
+            } else {
+                addAIMessage('抱歉，我遇到了一些问题，请稍后再试。', []);
+            }
+        })
+        .catch(err => {
+            removeTypingIndicator(typingId);
+            addAIMessage('抱歉，我遇到了一些问题，请稍后再试。', []);
+        })
+        .finally(() => {
+            isTyping = false;
+            sendBtn.style.opacity = '1';
+            sendBtn.style.pointerEvents = 'auto';
+        });
+    }
+
+    function addUserMessage(text) {
+        const chatMessages = document.getElementById('chatMessages');
+        const group = document.createElement('div');
+        group.className = 'message-group';
+        const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        group.innerHTML = `
+            <div class="message-header" style="justify-content: flex-end;">
+                <span class="message-meta">您 · ${now}</span>
+                <div class="message-avatar user">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+            </div>
+            <div class="message-body">
+                <div class="message-content user-msg">${escapeHtml(text)}</div>
+            </div>
+        `;
+        chatMessages.appendChild(group);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function addAIMessage(text, sources) {
+        const chatMessages = document.getElementById('chatMessages');
+        const group = document.createElement('div');
+        group.className = 'message-group';
+        const msgId = 'msg-' + Date.now();
+        const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+        let sourcesHtml = '';
+        if (sources && sources.length > 0) {
+            sourcesHtml = '<div style="margin-top:10px;">' +
+                sources.map((s, i) => `<a href="${escapeHtml(s.href)}" target="_blank" class="source-link"><strong>来源 ${i+1}：</strong>${escapeHtml(s.title)}<small>${escapeHtml(s.body ? s.body.substring(0,80) + '...' : '')}</small></a>`).join('') +
+                '</div>';
+        }
+
+        group.innerHTML = `
+            <div class="message-header">
+                <div class="message-avatar ai">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>
+                </div>
+                <span class="message-meta">AI助手 · ${now}</span>
+            </div>
+            <div class="message-body">
+                <div class="message-content ai-msg" id="${msgId}">
+                    <div class="msg-text"></div>
+                    ${sourcesHtml}
+                </div>
+            </div>
+            <div class="message-tools" style="margin-left: 42px;">
+                <button class="msg-tool-btn" onclick="copyMessage('${msgId}')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    复制
+                </button>
+            </div>
+        `;
+        chatMessages.appendChild(group);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // 打字机效果
+        const textEl = group.querySelector('.msg-text');
+        typeWriter(textEl, text, 0);
+    }
+
+    function typeWriter(el, text, i) {
+        if (i < text.length) {
+            el.textContent += text.charAt(i);
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            setTimeout(() => typeWriter(el, text, i + 1), 12);
+        }
+    }
+
+    function addTypingIndicator() {
+        const chatMessages = document.getElementById('chatMessages');
+        const group = document.createElement('div');
+        group.className = 'message-group';
+        const id = 'typing-' + Date.now();
+        group.id = id;
+        group.innerHTML = `
+            <div class="message-header">
+                <div class="message-avatar ai">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M8 18h8"/></svg>
+                </div>
+                <span class="message-meta">AI助手</span>
+            </div>
+            <div class="message-body">
+                <div class="message-content ai-msg">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(group);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return id;
+    }
+
+    function removeTypingIndicator(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+
+    function copyMessage(msgId) {
+        const el = document.getElementById(msgId);
+        if (!el) return;
+        const text = el.querySelector('.msg-text');
+        if (text) {
+            navigator.clipboard.writeText(text.textContent).then(() => {
+                const btn = el.closest('.message-group').querySelector('.msg-tool-btn');
+                const oldHtml = btn.innerHTML;
+                btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>已复制';
+                setTimeout(() => { btn.innerHTML = oldHtml; }, 1500);
+            });
+        }
+    }
+
+    function askQuestion(question) {
+        document.getElementById('userMessage').value = question;
+        sendMessage();
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // 自动调整textarea高度
+    document.getElementById('userMessage').addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+</script>
+{% endblock %}
